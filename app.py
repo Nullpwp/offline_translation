@@ -89,9 +89,6 @@ class TranslateHandler(BaseHTTPRequestHandler):
             if not isinstance(target_lang, str) or not target_lang.strip():
                 self.send_json(400, {"error": "target_lang must be a string"})
                 return
-            if target_lang not in SUPPORTED_TARGET_LANGS:
-                self.send_json(400, {"error": "target_lang only supports 中文 or 英文"})
-                return
 
             with self.llm_lock:
                 translated_text = translate(self.llm, text, target_lang=target_lang)
