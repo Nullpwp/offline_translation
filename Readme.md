@@ -1,90 +1,79 @@
 # Offline Translation API
 
-一个基于 `llama-cpp-python` 的离线翻译 HTTP API 服务。项目可以用源码运行，也可以打包成一个可直接执行的单文件程序。
+这是一个基于 `llama-cpp-python` 的本地离线翻译服务。程序启动后会加载当前目录下的 `model.gguf`，提供 HTTP API 和一个简单网页界面。
+
+当前支持的目标语言：
+
+- 中文
+- 英文
 
 ## 文件说明
 
-- `app.py`：翻译 API 服务
-- `index.html`：浏览器访问的网页界面
-- `test_api.py`：API 测试脚本
-- `requirements.txt`：运行依赖
-- `build_executable.sh`：单可执行文件构建脚本
-- `model.gguf`：本地模型文件，不建议提交到 Git
-- `dist/offline_translation`：构建后的单可执行文件
+- `app.py`：HTTP/HTTPS 服务入口，包含翻译 API 和模型调用逻辑。
+- `index.html`：浏览器访问的网页界面。
+- `model.gguf`：本地 GGUF 模型文件，启动服务时必须存在。
+- `app_icon.ico`：Windows 可执行文件图标。
+- `build_executable.ps1`：Windows PyInstaller 打包脚本。
+- `build_executable.sh`：Linux/macOS PyInstaller 打包脚本。
 
-## 源码运行
+## 环境准备
 
-安装依赖：
+建议使用虚拟环境：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install llama-cpp-python
+```
+
+如果需要打包可执行文件，再安装：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install pyinstaller
+```
+
+Linux/macOS 示例：
 
 ```bash
 python -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pip install llama-cpp-python
+.venv/bin/python -m pip install pyinstaller
 ```
 
-本机测试启动：
+## 模型文件
 
-```bash
-.venv/bin/python app.py --host 127.0.0.1 --port 8000
-```
-
-允许外部机器访问：
-
-```bash
-.venv/bin/python app.py --host 0.0.0.0 --port 8000
-```
-
-浏览器访问：
+把模型文件放到项目根目录，并命名为：
 
 ```text
-http://127.0.0.1:8000/
+model.gguf
 ```
 
-## 单可执行文件
+如需换成其他文件名，修改 `app.py` 中的：
 
-安装打包依赖：
-
-```bash
-.venv/bin/pip install pyinstaller
+```python
+MODEL_FILENAME = "model.gguf"
 ```
 
-构建：
-
-```bash
-./build_executable.sh
-```
-
-生成文件：
-
-```text
-dist/offline_translation
-```
-
-直接运行：
-
-```bash
-./dist/offline_translation --host 0.0.0.0 --port 8000
-```
-
-这个可执行文件已经包含 `model.gguf` 和 `index.html`，复制 `dist/offline_translation` 这一个文件到同类 Linux x86_64 机器即可运行。首次启动会先解包内置资源到临时目录，所以会比普通脚本启动慢一些。
-
-## 网页访问
-
-服务启动后，用浏览器打开：
-
-```text
-http://服务器IP:8000/
-```
+## 启动服务
 
 本机访问：
 
+```powershell
+.\.venv\Scripts\python.exe app.py --host 127.0.0.1 --port 8000
+```
+
+允许局域网或外部机器访问：
+
+```powershell
+.\.venv\Scripts\python.exe app.py --host 0.0.0.0 --port 8000
+```
+
+启动后打开：
+
 ```text
 http://127.0.0.1:8000/
 ```
 
-页面会调用同一个 `/translate` 接口。
-输入多行文本时，服务会尽量保留原文的段落、换行和列表结构。
-
-## API 调用
+## API
 
 健康检查：
 
@@ -100,28 +89,65 @@ curl -X POST http://127.0.0.1:8000/translate \
   -d '{"text":"Hello, world.","target_lang":"中文"}'
 ```
 
+请求字段：
+
+- `text`：要翻译的文本，必填字符串。
+- `target_lang`：目标语言，可选 `中文` 或 `英文`，默认 `中文`。
+
 返回示例：
 
 ```json
 {"translation":"你好，世界。"}
 ```
 
-外部机器调用时，把 `127.0.0.1` 换成服务器 IP：
+## HTTPS
 
-```bash
-curl -X POST http://服务器IP:8000/translate \
-  -H "Content-Type: application/json" \
-  -d '{"text":"This is a test.","target_lang":"中文"}'
+如果已有证书和私钥，可以这样启动：
+
+```powershell
+.\.venv\Scripts\python.exe app.py --host 0.0.0.0 --port 8443 --certfile cert.pem --keyfile key.pem
 ```
 
-## 测试
+访问地址会变为：
+
+```text
+https://服务器IP:8443/
+```
+
+## 打包
+
+Windows：
+
+```powershell
+.\build_executable.ps1
+```
+
+保留控制台窗口：
+
+```powershell
+.\build_executable.ps1 -Console
+```
+
+Linux/macOS：
 
 ```bash
-.venv/bin/python test_api.py --url http://127.0.0.1:8000 --text "Hello" --target-lang 中文
+./build_executable.sh
 ```
+
+打包脚本会把这些资源放进单文件程序：
+
+- `model.gguf`
+- `index.html`
+- `llama_cpp` 相关依赖
+
+生成文件：
+
+- Windows：`dist\offline_translation.exe`
+- Linux/macOS：`dist/offline_translation`
 
 ## 注意事项
 
-- `model.gguf` 和 `dist/` 目录体积很大，已经通过 `.gitignore` 忽略。
-- `dist/offline_translation` 是当前系统构建的 Linux x86_64 可执行文件；Windows、macOS 或其他 Linux 发行版建议在目标系统上重新构建。
-- 如果外部机器访问不了，请确认服务使用 `--host 0.0.0.0` 启动，并检查防火墙、云服务器安全组或端口转发。
+- `model.gguf` 文件通常很大，不建议提交到 Git。
+- 首次启动会加载模型，启动耗时取决于模型大小和机器性能。
+- 当前模型配置使用 CPU 推理：`n_gpu_layers=0`。
+- 如果外部机器无法访问，确认启动参数使用了 `--host 0.0.0.0`，并检查防火墙、安全组和端口转发。

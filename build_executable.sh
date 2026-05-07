@@ -11,9 +11,8 @@ if [[ ! -f "index.html" ]]; then
   exit 1
 fi
 
-icon_path="./app_icon.ico"
-if [[ ! -f "${icon_path}" ]]; then
-  echo "Missing required file: ${icon_path}" >&2
+if [[ ! -f "app_icon.ico" ]]; then
+  echo "Missing required file: app_icon.ico}" >&2
   exit 1
 fi
 
@@ -22,7 +21,7 @@ python_bin="${PYTHON:-.venv/bin/python}"
 pyinstaller_args=(
   --onefile
   --name offline_translation
-  --icon "${icon_path}"
+  --icon "app_icon.ico"
   --add-data "model.gguf:."
   --add-data "index.html:."
   --collect-all llama_cpp

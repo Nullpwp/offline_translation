@@ -14,9 +14,8 @@ if (-not (Test-Path -LiteralPath "index.html" -PathType Leaf)) {
     exit 1
 }
 
-$iconPath = ".\app_icon.ico"
-if (-not (Test-Path -LiteralPath $iconPath -PathType Leaf)) {
-    Write-Error "Missing required file: $iconPath"
+if (-not (Test-Path -LiteralPath "app_icon.ico" -PathType Leaf)) {
+    Write-Error "Missing required file: app_icon.ico"
     exit 1
 }
 
@@ -33,7 +32,7 @@ if (-not (Get-Command $pythonBin -ErrorAction SilentlyContinue)) {
 $pyinstallerArgs = @(
     "--onefile",
     "--name", "offline_translation",
-    "--icon", $iconPath,
+    "--icon", "app_icon.ico",
     "--add-data", "model.gguf;.",
     "--add-data", "index.html;.",
     "--collect-all", "llama_cpp"
