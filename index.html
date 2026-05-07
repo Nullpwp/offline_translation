@@ -1,0 +1,262 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offline Translation API</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Arial, "Microsoft YaHei", sans-serif;
+      background: #f6f7f9;
+      color: #1f2933;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #f6f7f9;
+    }
+
+    main {
+      width: min(1040px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 32px 0;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+
+    .status {
+      min-width: 96px;
+      padding: 6px 10px;
+      border: 1px solid #c8d1dc;
+      border-radius: 6px;
+      background: #ffffff;
+      font-size: 13px;
+      text-align: center;
+      color: #405060;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .panel {
+      border: 1px solid #d9e0e7;
+      border-radius: 8px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      min-height: 48px;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e5eaf0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 320px;
+      resize: vertical;
+      border: 0;
+      padding: 14px;
+      font: 16px/1.55 Arial, "Microsoft YaHei", sans-serif;
+      color: #1f2933;
+      outline: none;
+    }
+
+    textarea[readonly] {
+      background: #fbfcfd;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .target {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    label {
+      font-size: 14px;
+      color: #405060;
+      white-space: nowrap;
+    }
+
+    select {
+      width: 160px;
+      height: 38px;
+      border: 1px solid #c8d1dc;
+      border-radius: 6px;
+      padding: 0 10px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    button {
+      height: 38px;
+      border: 0;
+      border-radius: 6px;
+      padding: 0 18px;
+      background: #0f766e;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: wait;
+      background: #8aa5a2;
+    }
+
+    .error {
+      min-height: 20px;
+      margin-top: 10px;
+      color: #b42318;
+      font-size: 14px;
+    }
+
+    @media (max-width: 760px) {
+      main {
+        width: min(100% - 20px, 1040px);
+        padding: 18px 0;
+      }
+
+      header,
+      .controls {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      textarea {
+        min-height: 220px;
+      }
+
+      select,
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Offline Translation API</h1>
+      <div class="status" id="status">Ready</div>
+    </header>
+
+    <section class="workspace" aria-label="translation workspace">
+      <div class="panel">
+        <div class="panel-title">原文</div>
+        <textarea id="source" spellcheck="false">Hello, world.</textarea>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">译文</div>
+        <textarea id="result" readonly spellcheck="false"></textarea>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="translation controls">
+      <div class="target">
+        <label for="targetLang">目标语言</label>
+        <select id="targetLang">
+          <option value="中文">中文</option>
+          <option value="英文">英文</option>
+        </select>
+      </div>
+      <button id="translateBtn" type="button">翻译</button>
+    </section>
+
+    <div class="error" id="error"></div>
+  </main>
+
+  <script>
+    const source = document.getElementById("source");
+    const result = document.getElementById("result");
+    const targetLang = document.getElementById("targetLang");
+    const translateBtn = document.getElementById("translateBtn");
+    const statusBox = document.getElementById("status");
+    const errorBox = document.getElementById("error");
+
+    async function translate() {
+      const text = source.value.trim();
+      const target = targetLang.value || "中文";
+
+      errorBox.textContent = "";
+      if (!text) {
+        errorBox.textContent = "请输入要翻译的文本。";
+        return;
+      }
+
+      translateBtn.disabled = true;
+      statusBox.textContent = "Working";
+
+      try {
+        const response = await fetch("/translate", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({text, target_lang: target})
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "请求失败");
+        }
+        result.value = data.translation || "";
+        statusBox.textContent = "Done";
+      } catch (error) {
+        errorBox.textContent = error.message;
+        statusBox.textContent = "Error";
+      } finally {
+        translateBtn.disabled = false;
+      }
+    }
+
+    translateBtn.addEventListener("click", translate);
+    source.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        translate();
+      }
+    });
+  </script>
+</body>
+</html>
