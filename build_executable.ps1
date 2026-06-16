@@ -46,4 +46,6 @@ $pyinstallerArgs += "app.py"
 
 & $pythonBin -m PyInstaller @pyinstallerArgs
 
+Remove-Item -Recurse -Force -LiteralPath "build"
+
 Write-Host "Executable created: dist\offline_translation.exe"

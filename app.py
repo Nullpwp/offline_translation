@@ -9,6 +9,24 @@ from urllib.parse import urlparse
 
 from llama_cpp import Llama
 
+# 强制标准 I/O 使用 UTF-8，兼容 Windows 控制台，避免长期运行后输出乱码
+try:
+    os.environ.setdefault("PYTHONUTF8", "1")
+    os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+    if os.name == "nt":
+        try:
+            import ctypes
+
+            ctypes.windll.kernel32.SetConsoleOutputCP(65001)
+        except Exception:
+            pass
+    if hasattr(sys, "stdout") and hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys, "stdin") and hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
 # 将这里的模型路径更换成你选择并下载的 .gguf 文件即可
 MODEL_FILENAME = "model.gguf"
 MAX_TRANSLATION_TOKENS = 4096
@@ -111,6 +129,7 @@ class TranslateHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+        self.wfile.flush()
 
     def send_html(self, status_code, html):
         body = html.encode("utf-8")
@@ -119,6 +138,7 @@ class TranslateHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+        self.wfile.flush()
 
     def log_message(self, format, *args):
         print("%s - - [%s] %s" % (self.address_string(), self.log_date_time_string(), format % args))

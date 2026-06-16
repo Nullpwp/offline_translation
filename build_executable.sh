@@ -35,4 +35,6 @@ pyinstaller_args+=(app.py)
 
 "${python_bin}" -m PyInstaller "${pyinstaller_args[@]}"
 
+rm -rf build
+
 echo "Executable created: dist/offline_translation"
