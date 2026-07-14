@@ -7,7 +7,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-from llama_cpp import Llama
+from llama_cpp import Llama, llama_supports_gpu_offload
 
 # 强制标准 I/O 使用 UTF-8，兼容 Windows 控制台，避免长期运行后输出乱码
 try:
@@ -27,8 +27,6 @@ try:
 except Exception:
     pass
 
-# 将这里的模型路径更换成你选择并下载的 .gguf 文件即可
-MODEL_FILENAME = "model.gguf"
 MAX_TRANSLATION_TOKENS = 4096
 SUPPORTED_TARGET_LANGS = {"中文", "英文"}
 INDEX_HTML_FILENAME = "index.html"
@@ -45,9 +43,42 @@ def load_index_html():
         return html_file.read()
 
 
+def find_model_path():
+    # 脚本运行时查找 app.py 所在目录；打包后查找可执行文件所在目录。
+    if getattr(sys, "frozen", False):
+        model_dir = os.path.dirname(os.path.abspath(sys.executable))
+    else:
+        model_dir = os.path.dirname(os.path.abspath(__file__))
+
+    model_files = sorted(
+        filename
+        for filename in os.listdir(model_dir)
+        if filename.lower().endswith(".gguf")
+        and os.path.isfile(os.path.join(model_dir, filename))
+    )
+
+    if not model_files:
+        raise FileNotFoundError(f"当前文件夹中未找到 .gguf 模型文件：{model_dir}")
+    if len(model_files) > 1:
+        raise RuntimeError(
+            "当前文件夹中存在多个 .gguf 模型文件，请只保留一个："
+            + ", ".join(model_files)
+        )
+
+    return os.path.join(model_dir, model_files[0])
+
+
 def load_model():
-    # n_gpu_layers = 0 keeps all model layers on CPU.
-    return Llama(model_path=resource_path(MODEL_FILENAME), n_gpu_layers=0, n_ctx=12800, verbose=False)
+    gpu_available = llama_supports_gpu_offload()
+    device = "GPU" if gpu_available else "CPU"
+    print(f"Loading model with {device}...")
+
+    return Llama(
+        model_path=find_model_path(),
+        n_gpu_layers=-1 if gpu_available else 0,
+        n_ctx=12800,
+        verbose=False,
+    )
 
 
 def estimate_max_tokens(text):

@@ -4,11 +4,6 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-if (-not (Test-Path -LiteralPath "model.gguf" -PathType Leaf)) {
-    Write-Error "Missing required file: model.gguf"
-    exit 1
-}
-
 if (-not (Test-Path -LiteralPath "index.html" -PathType Leaf)) {
     Write-Error "Missing required file: index.html"
     exit 1
@@ -33,7 +28,6 @@ $pyinstallerArgs = @(
     "--onefile",
     "--name", "offline_translation",
     "--icon", "app_icon.ico",
-    "--add-data", "model.gguf;.",
     "--add-data", "index.html;.",
     "--collect-all", "llama_cpp"
 )

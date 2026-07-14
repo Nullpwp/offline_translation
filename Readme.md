@@ -1,19 +1,19 @@
 # Offline Translation API
 
-这是一个基于 `llama-cpp-python` 的本地离线翻译服务。程序启动后会加载当前目录下的 `model.gguf`，提供 HTTP API 和一个简单网页界面。
+这是一个基于 `llama-cpp-python` 的本地离线翻译服务。程序启动后会从当前目录加载唯一的 `.gguf` 模型文件，提供 HTTP API 和一个简单网页界面。
 
 网页限制的目标语言：
 
 - 中文
 - 英文
 
-API不做限制，具体语言范围的看模型
+API 不限制目标语言，实际支持范围取决于所使用的模型。
 
 ## 文件说明
 
 - `app.py`：HTTP/HTTPS 服务入口，包含翻译 API 和模型调用逻辑。
 - `index.html`：浏览器访问的网页界面。
-- `model.gguf`：本地 GGUF 模型文件，启动服务时必须存在。
+- `*.gguf`：外置的本地 GGUF 模型文件，启动服务时必须存在，但不会打包进可执行文件。
 - `app_icon.ico`：Windows 可执行文件图标。
 - `build_executable.ps1`：Windows PyInstaller 打包脚本。
 - `build_executable.sh`：Linux/macOS PyInstaller 打包脚本。
@@ -24,36 +24,34 @@ API不做限制，具体语言范围的看模型
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install llama-cpp-python
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-如果需要打包可执行文件，再安装：
+`requirements.txt` 已配置 `llama-cpp-python` 官方 CPU 预编译 wheel，Windows
+安装时不会回退到容易触发路径过长问题的源码构建。
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install pyinstaller
+在 VS Code 中请选择以下解释器：
+
+```text
+.venv\Scripts\python.exe
 ```
 
 Linux/macOS 示例：
 
 ```bash
 python -m venv .venv
-.venv/bin/python -m pip install llama-cpp-python
-.venv/bin/python -m pip install pyinstaller
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements.txt
 ```
 
 ## 模型文件
 
-把模型文件放到项目根目录，并命名为：
+源码运行时，将一个 `.gguf` 模型文件放在项目根目录。打包运行时，将模型
+放在可执行文件所在目录。
 
-```text
-model.gguf
-```
-
-如需换成其他文件名，修改 `app.py` 中的：
-
-```python
-MODEL_FILENAME = "model.gguf"
-```
+模型文件名不限，但目录中必须恰好存在一个 `.gguf` 文件；没有模型或同时
+存在多个模型时，程序会在启动阶段报错。
 
 ## 启动服务
 
@@ -138,9 +136,11 @@ Linux/macOS：
 
 打包脚本会把这些资源放进单文件程序：
 
-- `model.gguf`
 - `index.html`
 - `llama_cpp` 相关依赖
+
+`.gguf` 模型不会打包进程序。运行时请在可执行文件所在目录放置且只放置
+一个 `.gguf` 模型文件。
 
 生成文件：
 
@@ -149,7 +149,7 @@ Linux/macOS：
 
 ## 注意事项
 
-- `model.gguf` 文件通常很大，不建议提交到 Git。
+- `.gguf` 模型文件通常很大，不建议提交到 Git。
 - 首次启动会加载模型，启动耗时取决于模型大小和机器性能。
 - 当前模型配置使用 CPU 推理：`n_gpu_layers=0`。
 - 如果外部机器无法访问，确认启动参数使用了 `--host 0.0.0.0`，并检查防火墙、安全组和端口转发。
