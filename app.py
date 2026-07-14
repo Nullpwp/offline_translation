@@ -7,7 +7,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-from llama_cpp import Llama, llama_supports_gpu_offload
+from llama_cpp import Llama
 
 # 强制标准 I/O 使用 UTF-8，兼容 Windows 控制台，避免长期运行后输出乱码
 try:
@@ -28,7 +28,6 @@ except Exception:
     pass
 
 MAX_TRANSLATION_TOKENS = 4096
-SUPPORTED_TARGET_LANGS = {"中文", "英文"}
 INDEX_HTML_FILENAME = "index.html"
 
 
@@ -69,16 +68,7 @@ def find_model_path():
 
 
 def load_model():
-    gpu_available = llama_supports_gpu_offload()
-    device = "GPU" if gpu_available else "CPU"
-    print(f"Loading model with {device}...")
-
-    return Llama(
-        model_path=find_model_path(),
-        n_gpu_layers=-1 if gpu_available else 0,
-        n_ctx=12800,
-        verbose=False,
-    )
+    return Llama(model_path=find_model_path(), n_gpu_layers=0, n_ctx=12800, verbose=False)
 
 
 def estimate_max_tokens(text):
